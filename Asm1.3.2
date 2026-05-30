@@ -1,0 +1,101 @@
+section .data
+    msg_input  db "Введите целое число: ", 0
+    len_input  equ $ - msg_input
+    msg_res    db "Количество цифр: ", 0
+    len_res    equ $ - msg_res
+    newline    db 10
+
+section .bss
+    buf_in   resb 32
+    buf_out  resb 12
+
+section .text
+    global _start
+
+_start:
+    mov eax, 4
+    mov ebx, 1
+    mov ecx, msg_input
+    mov edx, len_input
+    int 0x80
+
+    mov eax, 3
+    mov ebx, 0
+    mov ecx, buf_in
+    mov edx, 32
+    int 0x80
+    
+
+    mov ecx, eax        
+    dec ecx
+
+    mov esi, buf_in     
+    xor eax, eax        
+    
+    cmp byte [esi], '-' 
+    jne .count_loop     
+    inc esi             
+    dec ecx             
+
+.count_loop:
+    cmp ecx, 0
+    je .print_result
+    
+    mov bl, [esi]
+    cmp bl, '0'
+    jl .next_char
+    cmp bl, '9'
+    jg .next_char
+    inc eax
+
+.next_char:
+    inc esi
+    dec ecx
+    jmp .count_loop
+
+.print_result:
+    push eax
+    
+    ; Вывод текста "Количество цифр: "
+    mov eax, 4
+    mov ebx, 1
+    mov ecx, msg_res
+    mov edx, len_res
+    int 0x80
+
+    pop eax             ; Восстанавливаем число цифр
+    
+    ; Конвертация числа в eax в строку в buf_out
+    mov edi, buf_out + 11 ; Заполняем буфер с конца
+    mov byte [edi], 0   ; Терминатор строки
+    mov ebx, 10         ; Делитель
+
+.itoa_loop:
+    xor edx, edx
+    div ebx             ; eax = eax / 10, edx = остаток
+    add dl, '0'         ;  -> ASCII
+    dec edi
+    mov [edi], dl
+    test eax, eax
+    jnz .itoa_loop
+
+    mov edx, buf_out + 11
+    sub edx, edi
+
+    ; Вывод самого числа цифр
+    mov eax, 4
+    mov ebx, 1
+    mov ecx, edi
+    int 0x80
+
+    ; Вывод символа новой строки
+    mov eax, 4
+    mov ebx, 1
+    mov ecx, newline
+    mov edx, 1
+    int 0x80
+
+    ; Выход из программы (sys_exit)
+    mov eax, 1
+    xor ebx, ebx
+    int 0x80
